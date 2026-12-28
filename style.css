@@ -1,13 +1,16 @@
 :root {
-  --bg: #0d4a2e;
-  --bg-radial: radial-gradient(circle at 50% 30%, #197447 0%, #0d4a2e 62%, #062818 100%);
-  --topbar-bg: rgba(5, 34, 20, 0.92);
+  --bg: #1e4d23;
+  --bg-radial: radial-gradient(circle at 50% 25%, #2b6e31 0%, #1e4d23 65%, #113014 100%);
+  --topbar-bg: rgba(13, 38, 16, 0.94);
+  --card-bg: #f8f9fa;
+  --card-border: #9ca3af;
+  --card-back-red: #8c231c;
   --text-light: #f8fafc;
   --highlight: #facc15;
   --hint-glow: #38bdf8;
-  --red: #c81e1e;
-  --black: #18181b;
-  --gap: clamp(3px, 0.75vw, 8px);
+  --red: #c62828;
+  --black: #171717;
+  --gap: clamp(2px, 0.55vw, 6px);
 }
 
 * {
@@ -110,30 +113,24 @@ html, body {
 
 .foundation-slot {
   width: clamp(28px, 6.5vw, 52px);
-  aspect-ratio: 500 / 726;
+  aspect-ratio: 2.5 / 3.5;
   border: 1.5px dashed rgba(255, 255, 255, 0.28);
-  border-radius: 6px;
+  border-radius: 5px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   font-size: clamp(14px, 3vw, 24px);
   background: rgba(0, 0, 0, 0.18);
   box-shadow: inset 0 1px 4px rgba(0,0,0,0.25);
-  overflow: hidden;
+  transition: transform 0.25s ease, background 0.25s ease;
 }
 
 .foundation-slot.filled {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: linear-gradient(155deg, #ffffff 0%, #f1f5f9 100%);
+  border: 1px solid #9ca3af;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.foundation-slot img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
 
 .stock {
@@ -141,7 +138,7 @@ html, body {
   align-items: center;
   cursor: pointer;
   padding-right: 4px;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .stock.hint-stock {
@@ -153,15 +150,13 @@ html, body {
 
 .stock-pile {
   width: clamp(32px, 7vw, 56px);
-  aspect-ratio: 500 / 726;
+  aspect-ratio: 2.5 / 3.5;
   background:
-    radial-gradient(circle at 50% 50%, rgba(255,255,255,0.2) 0 16%, transparent 17%),
-    repeating-linear-gradient(45deg, rgba(255,255,255,0.12) 0 2.5px, transparent 2.5px 5.5px),
-    repeating-linear-gradient(-45deg, rgba(255,255,255,0.12) 0 2.5px, transparent 2.5px 5.5px),
-    linear-gradient(145deg, #1d4ed8 0%, #1e3a8a 100%);
-  border: 2px solid #f8fafc;
-  border-radius: 6px;
-  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.38);
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.1) 0 2px, transparent 2px 5px),
+    linear-gradient(145deg, #a62b22 0%, #7d1d17 100%);
+  border: 2px solid #f5f5f5;
+  border-radius: 5px;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.4);
   margin-left: calc(clamp(16px, 3.8vw, 32px) * -1);
   transition: transform 0.15s ease;
 }
@@ -184,13 +179,13 @@ html, body {
 .column {
   position: relative;
   min-height: 180px;
-  border-radius: 7px;
+  border-radius: 6px;
   transition: box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .column.empty-slot {
   border: 1.5px dashed rgba(255, 255, 255, 0.22);
-  aspect-ratio: 500 / 726;
+  aspect-ratio: 2.5 / 3.5;
   min-height: unset;
   background: rgba(0, 0, 0, 0.14);
 }
@@ -209,44 +204,46 @@ html, body {
   animation: hintPulse 0.75s ease-in-out infinite alternate;
 }
 
+/* Classic high-readability card style matching the reference screenshot */
 .card {
   position: relative;
   width: 100%;
-  aspect-ratio: 500 / 726;
-  background: #ffffff;
-  border: 1px solid #c5ccd6;
-  border-radius: clamp(4px, 0.8vw, 7px);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.26);
+  aspect-ratio: 2.5 / 3.5;
+  background: linear-gradient(180deg, #ffffff 0%, #f3f4f6 82%, #e5e7eb 100%);
+  border: 1px solid var(--card-border);
+  border-radius: clamp(4px, 0.7vw, 6px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 1);
   cursor: grab;
   overflow: hidden;
+  padding: clamp(2px, 0.35vw, 4px) clamp(2px, 0.4vw, 5px);
+  font-family: "Trebuchet MS", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 700;
+  line-height: 1;
   touch-action: none;
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, opacity 0.15s ease;
-}
-
-.card img.card-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  pointer-events: none;
 }
 
 .card.dragging-source {
   opacity: 0.22;
 }
 
+/* Classic red-backed cards with white border */
 .card.face-down {
   cursor: default;
   background:
-    radial-gradient(circle at 50% 50%, rgba(255,255,255,0.2) 0 16%, transparent 17%),
-    repeating-linear-gradient(45deg, rgba(255,255,255,0.12) 0 2.5px, transparent 2.5px 5.5px),
-    repeating-linear-gradient(-45deg, rgba(255,255,255,0.12) 0 2.5px, transparent 2.5px 5.5px),
-    linear-gradient(145deg, #1d4ed8 0%, #1e3a8a 100%);
-  border: 2px solid #f8fafc;
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,0.08) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, #a62b22 0%, #801e17 100%);
+  border: 2px solid #f5f5f5;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
 
-.card.blocked img.card-img {
-  filter: brightness(0.86) saturate(0.88);
+.card.red { color: var(--red); }
+.card.black { color: var(--black); }
+
+/* Slight shading for unmovable buried cards */
+.card.blocked {
+  background: linear-gradient(180deg, #f3f4f6 0%, #e5e7eb 100%);
 }
 
 .card.hint-source {
@@ -258,6 +255,41 @@ html, body {
 
 .card.shake {
   animation: shake 0.28s ease;
+}
+
+/* Bold top-left rank + small top-right suit */
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+  line-height: 0.95;
+  position: relative;
+  z-index: 2;
+}
+
+.card-rank {
+  font-size: clamp(11px, 3vw, 21px);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+
+.card-suit-mini {
+  font-size: clamp(10px, 2.5vw, 17px);
+  line-height: 1;
+  margin-top: 1px;
+}
+
+/* Large crisp suit icon centered below the header */
+.card-center-suit {
+  position: absolute;
+  top: 63%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(20px, 5.4vw, 42px);
+  line-height: 1;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .drag-layer {

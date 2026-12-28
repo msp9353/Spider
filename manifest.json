@@ -3,8 +3,8 @@
   "short_name": "Spider",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0d4a2e",
-  "theme_color": "#0d4a2e",
+  "background_color": "#1e4d23",
+  "theme_color": "#1e4d23",
   "icons": [
     {
       "src": "icon.svg",

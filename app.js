@@ -4,33 +4,15 @@ const SUITS = [
   { symbol: '♣', color: 'black', name: 'clubs' },
   { symbol: '♦', color: 'red', name: 'diamonds' }
 ];
-const RANK_NAMES = {
-  1: 'ace', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7',
-  8: '8', 9: '9', 10: '10', 11: 'jack', 12: 'queen', 13: 'king'
-};
-const RANK_LABELS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
+// Exact suit distributions for 8 decks (104 cards)
 const SUIT_SETS = {
-  1: [3, 3, 3, 3, 3, 3, 3, 3], // 8 Spades
-  2: [3, 3, 3, 3, 1, 1, 1, 1], // 4 Spades, 4 Hearts
-  3: [3, 3, 3, 1, 1, 1, 0, 0], // 3 Spades, 3 Hearts, 2 Clubs
+  1: [0, 0, 0, 0, 0, 0, 0, 0], // 8 Spades
+  2: [0, 0, 0, 0, 1, 1, 1, 1], // 4 Spades, 4 Hearts
+  3: [0, 0, 0, 1, 1, 1, 2, 2], // 3 Spades, 3 Hearts, 2 Clubs
   4: [0, 0, 1, 1, 2, 2, 3, 3]  // 2 of each suit
 };
-
-function getCardImagePath(card) {
-  return `./cards/${RANK_NAMES[card.rank]}_of_${card.suitName}.png`;
-}
-
-// Preload card PNGs for instant rendering & win cascade
-const imgCache = {};
-for (const suit of SUITS) {
-  for (let r = 1; r <= 13; r++) {
-    const path = `./cards/${RANK_NAMES[r]}_of_${suit.name}.png`;
-    const img = new Image();
-    img.src = path;
-    imgCache[path] = img;
-  }
-}
 
 let columns = [];
 let stock = [];
@@ -78,7 +60,6 @@ function buildDeck(suitCount) {
       deck.push({
         rank: r,
         suit: suit.symbol,
-        suitName: suit.name,
         color: suit.color,
         faceUp: false
       });
@@ -111,8 +92,8 @@ function startWinAnimation() {
   winCanvas.classList.remove('hidden');
   const ctx = winCanvas.getContext('2d');
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = window.innerWidth;
-  const h = window.innerHeight;
+  let w = window.innerWidth;
+  let h = window.innerHeight;
   winCanvas.width = w * dpr;
   winCanvas.height = h * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -133,21 +114,20 @@ function startWinAnimation() {
   }
 
   const bouncingCards = [];
-  for (let i = 0; i < 12; i++) {
-    const suit = SUITS[i % SUITS.length];
-    const rank = 13 - (i % 13);
-    const imgPath = `./cards/${RANK_NAMES[rank]}_of_${suit.name}.png`;
-    const cardW = Math.max(46, Math.min(72, w * 0.12));
-    const cardH = cardW * (726 / 500);
+  const suitsList = ['♠', '♥', '♣', '♦'];
+  for (let i = 0; i < 10; i++) {
+    const suit = suitsList[i % suitsList.length];
     bouncingCards.push({
       x: w * 0.1 + Math.random() * w * 0.8,
-      y: h * 0.12 + Math.random() * h * 0.2,
+      y: h * 0.15 + Math.random() * h * 0.2,
       vx: (Math.random() > 0.5 ? 1 : -1) * (3 + Math.random() * 3.5),
       vy: -2 - Math.random() * 3,
-      w: cardW,
-      h: cardH,
-      img: imgCache[imgPath],
-      delay: i * 16
+      w: Math.max(42, Math.min(64, w * 0.11)),
+      h: Math.max(60, Math.min(90, w * 0.155)),
+      rank: RANKS[12 - (i % 13)],
+      suit,
+      color: (suit === '♥' || suit === '♦') ? '#c62828' : '#171717',
+      delay: i * 18
     });
   }
 
@@ -186,13 +166,27 @@ function startWinAnimation() {
         c.vx *= -1;
       }
 
-      if (c.img && c.img.complete) {
-        ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.32)';
-        ctx.shadowBlur = 10;
-        ctx.drawImage(c.img, c.x, c.y, c.w, c.h);
-        ctx.restore();
-      }
+      ctx.save();
+      ctx.fillStyle = '#f8f9fa';
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 1.5;
+      ctx.shadowColor = 'rgba(0,0,0,0.32)';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.roundRect(c.x, c.y, c.w, c.h, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = c.color;
+      ctx.font = `bold ${Math.round(c.w * 0.3)}px sans-serif`;
+      ctx.fillText(c.rank, c.x + 5, c.y + Math.round(c.w * 0.3));
+      ctx.font = `${Math.round(c.w * 0.24)}px sans-serif`;
+      ctx.textAlign = 'right';
+      ctx.fillText(c.suit, c.x + c.w - 5, c.y + Math.round(c.w * 0.28));
+      ctx.font = `${Math.round(c.w * 0.56)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(c.suit, c.x + c.w / 2, c.y + c.h * 0.72);
+      ctx.restore();
     }
 
     winAnimId = requestAnimationFrame(tick);
@@ -368,8 +362,8 @@ function showHint() {
     const targetName =
       columns[hint.toCol].length === 0
         ? 'the empty column'
-        : `${RANK_LABELS[columns[hint.toCol][columns[hint.toCol].length - 1].rank - 1]}${columns[hint.toCol][columns[hint.toCol].length - 1].suit}`;
-    showToast(`Move ${RANK_LABELS[c.rank - 1]}${c.suit} to ${targetName}`);
+        : `${RANKS[columns[hint.toCol][columns[hint.toCol].length - 1].rank - 1]}${columns[hint.toCol][columns[hint.toCol].length - 1].suit}`;
+    showToast(`Move ${RANKS[c.rank - 1]}${c.suit} to ${targetName}`);
   }
 
   hintTimeout = setTimeout(clearHints, 2600);
@@ -407,13 +401,12 @@ function checkCompleteRun(colIdx) {
   if (col.length < 13) return false;
   const start = col.length - 13;
   const suit = col[start].suit;
-  const suitName = col[start].suitName;
   for (let i = 0; i < 13; i++) {
     const card = col[start + i];
     if (!card.faceUp || card.suit !== suit || card.rank !== 13 - i) return false;
   }
   col.splice(start, 13);
-  foundations.push({ symbol: suit, name: suitName });
+  foundations.push(SUITS.find(s => s.symbol === suit));
   score += 100;
   if (col.length > 0) col[col.length - 1].faceUp = true;
   showToast(`Completed ${suit} run! +100`);
@@ -496,6 +489,7 @@ function undo() {
   render();
 }
 
+// Simple high-readability layout: rank top-left, small suit top-right, large suit center
 function createCardDOM(card, isMovable) {
   const el = document.createElement('div');
   el.className = 'card';
@@ -503,14 +497,17 @@ function createCardDOM(card, isMovable) {
     el.classList.add('face-down');
     return el;
   }
+  el.classList.add(card.color);
   if (!isMovable) el.classList.add('blocked');
 
-  const img = document.createElement('img');
-  img.className = 'card-img';
-  img.src = getCardImagePath(card);
-  img.alt = `${RANK_LABELS[card.rank - 1]} of ${card.suitName}`;
-  img.draggable = false;
-  el.appendChild(img);
+  const rankLabel = RANKS[card.rank - 1];
+  el.innerHTML = `
+    <div class="card-header">
+      <span class="card-rank">${rankLabel}</span>
+      <span class="card-suit-mini">${card.suit}</span>
+    </div>
+    <div class="card-center-suit">${card.suit}</div>
+  `;
   return el;
 }
 
@@ -666,17 +663,15 @@ function render() {
   scoreEl.textContent = `Score: ${score}`;
   movesEl.textContent = `Moves: ${moves}`;
 
-  // Foundations (completed Ace-of-suit stacks)
+  // Foundations
   foundationsEl.innerHTML = '';
   for (let i = 0; i < 8; i++) {
     const slot = document.createElement('div');
     slot.className = 'foundation-slot';
     if (foundations[i]) {
       slot.classList.add('filled');
-      const img = document.createElement('img');
-      img.src = `./cards/ace_of_${foundations[i].name}.png`;
-      img.alt = `Completed ${foundations[i].name}`;
-      slot.appendChild(img);
+      slot.style.color = foundations[i].color === 'red' ? 'var(--red)' : 'var(--black)';
+      slot.textContent = foundations[i].symbol;
     }
     foundationsEl.appendChild(slot);
   }
@@ -690,7 +685,7 @@ function render() {
     stockEl.appendChild(pile);
   }
 
-  // Tableau
+  // Tableau with tight stacking matching the reference look
   tableauEl.innerHTML = '';
   columns.forEach((col, cIdx) => {
     const colEl = document.createElement('div');
@@ -698,8 +693,8 @@ function render() {
     if (col.length === 0) {
       colEl.classList.add('empty-slot');
     } else {
-      const overlapDown = col.length > 14 ? '-134%' : '-128%';
-      const overlapUp = col.length > 14 ? '-114%' : '-105%';
+      const overlapDown = col.length > 14 ? '-132%' : '-126%';
+      const overlapUp = col.length > 14 ? '-110%' : '-98%';
       col.forEach((card, cardIdx) => {
         const movable = isMovableRun(cIdx, cardIdx);
         const cardEl = createCardDOM(card, movable);
