@@ -379,21 +379,21 @@ function animateMove(fromRect, toRect, card, onDone) {
   const el = createCardDOM(card, true);
   el.classList.add('flying-card');
   el.style.width = `${fromRect.width}px`;
-  el.style.left = `${fromRect.left}px`;
-  el.style.top = `${fromRect.top}px`;
-  el.style.transform = 'translate(0, 0)';
+  el.style.height = `${fromRect.height}px`;
+  el.style.left = '0px';
+  el.style.top = '0px';
+  el.style.transform = `translate3d(${fromRect.left}px, ${fromRect.top}px, 0)`;
   document.body.appendChild(el);
 
   requestAnimationFrame(() => {
-    const dx = toRect.left - fromRect.left;
-    const dy = toRect.top - fromRect.top;
-    el.style.transform = `translate(${dx}px, ${dy}px)`;
+    el.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+    el.style.transform = `translate3d(${toRect.left}px, ${toRect.top}px, 0)`;
   });
 
   setTimeout(() => {
     el.remove();
     if (onDone) onDone();
-  }, 250);
+  }, 255);
 }
 
 function checkCompleteRun(colIdx) {
@@ -537,12 +537,11 @@ function startPointerDrag(e, colIdx, cardIdx) {
   const offsetY = e.clientY - rect.top;
 
   const ghost = document.createElement('div');
-  ghost.style.position = 'fixed';
-  ghost.style.left = `${rect.left}px`;
-  ghost.style.top = `${rect.top}px`;
+  ghost.className = 'drag-ghost';
+  ghost.style.left = '0px';
+  ghost.style.top = '0px';
   ghost.style.width = `${rect.width}px`;
-  ghost.style.pointerEvents = 'none';
-  ghost.style.zIndex = '1000';
+  ghost.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0)`;
 
   const stepY = Math.max(18, Math.min(28, rect.height * 0.28));
   stackCards.forEach((item, i) => {
@@ -550,7 +549,8 @@ function startPointerDrag(e, colIdx, cardIdx) {
     clone.style.position = 'absolute';
     clone.style.top = `${i * stepY}px`;
     clone.style.left = '0';
-    clone.style.width = '100%';
+    clone.style.width = `${rect.width}px`;
+    clone.style.height = `${rect.height}px`;
     clone.style.boxShadow = '0 10px 22px rgba(0,0,0,0.35)';
     ghost.appendChild(clone);
   });
@@ -609,8 +609,9 @@ function onPointerMove(e) {
   }
 
   if (dragState.moved) {
-    dragState.ghost.style.left = `${e.clientX - dragState.offsetX}px`;
-    dragState.ghost.style.top = `${e.clientY - dragState.offsetY}px`;
+    const x = e.clientX - dragState.offsetX;
+    const y = e.clientY - dragState.offsetY;
+    dragState.ghost.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 
     const col = findDropColumn(e.clientX, dragState.fromCol);
     if (col !== dragState.hoverCol) {

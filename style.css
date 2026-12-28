@@ -1,10 +1,9 @@
 :root {
   --bg: #1e4d23;
-  --bg-radial: radial-gradient(circle at 50% 25%, #2b6e31 0%, #1e4d23 65%, #113014 100%);
-  --topbar-bg: rgba(13, 38, 16, 0.94);
+  --bg-gradient: linear-gradient(180deg, #2d7035 0%, #1d4d23 48%, #0e2912 100%);
+  --topbar-bg: rgba(12, 34, 15, 0.88);
   --card-bg: #f8f9fa;
   --card-border: #9ca3af;
-  --card-back-red: #8c231c;
   --text-light: #f8fafc;
   --highlight: #facc15;
   --hint-glow: #38bdf8;
@@ -20,14 +19,19 @@
   -webkit-user-select: none;
 }
 
-html, body {
+html {
+  min-height: 100%;
+  background: var(--bg-gradient) fixed;
+  background-color: var(--bg);
+}
+
+body {
   margin: 0;
   padding: 0;
-  background: var(--bg-radial);
-  background-color: var(--bg);
+  min-height: 100dvh;
+  background: transparent;
   color: var(--text-light);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-  min-height: 100%;
   overflow-x: hidden;
   overscroll-behavior: none;
   touch-action: manipulation;
@@ -204,7 +208,6 @@ html, body {
   animation: hintPulse 0.75s ease-in-out infinite alternate;
 }
 
-/* Classic high-readability card style matching the reference screenshot */
 .card {
   position: relative;
   width: 100%;
@@ -223,11 +226,17 @@ html, body {
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, opacity 0.15s ease;
 }
 
-.card.dragging-source {
-  opacity: 0.22;
+/* Keep dragged/flying card clones crisp with no transition lag */
+.drag-ghost .card,
+.flying-card {
+  transition: none !important;
+  transform: none !important;
 }
 
-/* Classic red-backed cards with white border */
+.card.dragging-source {
+  opacity: 0;
+}
+
 .card.face-down {
   cursor: default;
   background:
@@ -241,7 +250,6 @@ html, body {
 .card.red { color: var(--red); }
 .card.black { color: var(--black); }
 
-/* Slight shading for unmovable buried cards */
 .card.blocked {
   background: linear-gradient(180deg, #f3f4f6 0%, #e5e7eb 100%);
 }
@@ -257,7 +265,6 @@ html, body {
   animation: shake 0.28s ease;
 }
 
-/* Bold top-left rank + small top-right suit */
 .card-header {
   display: flex;
   justify-content: space-between;
@@ -280,7 +287,6 @@ html, body {
   margin-top: 1px;
 }
 
-/* Large crisp suit icon centered below the header */
 .card-center-suit {
   position: absolute;
   top: 63%;
@@ -299,11 +305,18 @@ html, body {
   z-index: 999;
 }
 
+.drag-ghost {
+  position: fixed;
+  pointer-events: none;
+  z-index: 1000;
+  will-change: transform;
+}
+
 .flying-card {
   position: fixed;
   pointer-events: none;
   z-index: 900;
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+  will-change: transform;
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
 }
 
