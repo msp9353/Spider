@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Spider">
+  <meta name="theme-color" content="#0d4a2e">
+  <title>Spider Solitaire</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="stats">
+      <span id="score">Score: 500</span>
+      <span id="moves">Moves: 0</span>
+    </div>
+    <div class="controls">
+      <select id="difficulty" aria-label="Difficulty">
+        <option value="1">1 Suit</option>
+        <option value="2">2 Suits</option>
+        <option value="3">3 Suits</option>
+        <option value="4">4 Suits</option>
+      </select>
+      <button id="hint-btn" title="Show a suggested move">Hint</button>
+      <button id="undo-btn" title="Undo last move">Undo</button>
+      <button id="replay-btn" title="Replay this exact deal">Replay</button>
+      <button id="new-game-btn" title="Start a new random game">New</button>
+    </div>
+  </header>
+
+  <main class="board">
+    <div class="top-row">
+      <div id="foundations" class="foundations"></div>
+      <div id="stock" class="stock" title="Deal 10 cards"></div>
+    </div>
+    <div id="tableau" class="tableau"></div>
+  </main>
+
+  <div id="drag-layer" class="drag-layer"></div>
+  <canvas id="win-canvas" class="win-canvas hidden"></canvas>
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="message" class="message hidden">
+    <div class="message-box">
+      <div class="trophy">🏆</div>
+      <h2 id="message-title">You Win!</h2>
+      <p id="message-text"></p>
+      <div class="message-actions">
+        <button id="modal-replay-btn" class="secondary">Replay Hand</button>
+        <button id="play-again-btn">New Game</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
