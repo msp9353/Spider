@@ -1,14 +1,11 @@
-const CACHE_NAME = 'spider-solitaire-v11';
+const CACHE_NAME = 'spider-solitaire-v12';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
   './manifest.json',
-  './icon.svg',
-  './apple-touch-icon.png',
-  './icon-192.png',
-  './icon-512.png'
+  './icon.png'
 ];
 
 self.addEventListener('install', (e) => {
