@@ -840,8 +840,8 @@ function render() {
     if (col.length === 0) {
       colEl.classList.add('empty-slot');
     } else {
-      const overlapDown = col.length > 14 ? '-132%' : '-126%';
-      const overlapUp = col.length > 14 ? '-110%' : '-98%';
+      const overlapDown = col.length > 14 ? '-130%' : '-124%';
+      const overlapUp = col.length > 15 ? '-100%' : (col.length > 11 ? '-92%' : '-84%');
       col.forEach((card, cardIdx) => {
         const movable = isMovableRun(cIdx, cardIdx);
         const cardEl = createCardDOM(card, movable);
