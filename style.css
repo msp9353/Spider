@@ -283,7 +283,7 @@ body {
 }
 
 .card-rank {
-  font-size: clamp(15px, 4.1vw, 24px);
+  font-size: clamp(18px, 4.8vw, 26px);
   font-weight: 900;
   letter-spacing: -0.06em;
   line-height: 1;
