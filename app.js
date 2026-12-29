@@ -750,10 +750,7 @@ function dealStock() {
   if (isDealing) return;
   clearHints();
   if (stock.length < 10) return;
-  if (columns.some(col => col.length === 0)) {
-    showToast('Fill all empty columns before dealing');
-    return;
-  }
+
 
   // Capture stock pile origin rect before dealing
   const stockPile = stockEl.lastElementChild || stockEl;
