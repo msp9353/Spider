@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spider-solitaire-v16';
+const CACHE_NAME = 'spider-solitaire-v18';
 const ASSETS = [
   './',
   './index.html',

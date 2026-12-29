@@ -51,7 +51,28 @@ function clearHints() {
   stockEl.classList.remove('hint-stock');
 }
 
-function buildDeck(suitCount) {
+const RECENT_DEALS_KEY = 'spider-solitaire-recent-deals-v1';
+
+function getRecentDealSigs() {
+  try {
+    const raw = localStorage.getItem(RECENT_DEALS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function recordDealSig(sig) {
+  try {
+    const recent = getRecentDealSigs();
+    recent.push(sig);
+    while (recent.length > 40) recent.shift();
+    localStorage.setItem(RECENT_DEALS_KEY, JSON.stringify(recent));
+  } catch (_) {}
+}
+
+function shuffleOnce(suitCount) {
   const deck = [];
   const distribution = SUIT_SETS[suitCount] || SUIT_SETS[1];
   for (const sIdx of distribution) {
@@ -70,6 +91,86 @@ function buildDeck(suitCount) {
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
   return deck;
+}
+
+// Scores an opening layout so deals stay genuinely random and varied,
+// while filtering out dead-end or overly buried starts.
+function scoreOpeningDeck(deck) {
+  // In newGame(), deck is popped from the end:
+  // First 54 popped cards -> 10 tableau columns (cols 0..3 get 6, cols 4..9 get 5).
+  // Last card of each column is face-up.
+  const topRanks = [];
+  const topSuits = [];
+  let cursor = deck.length;
+  for (let c = 0; c < 10; c++) {
+    const count = c < 4 ? 6 : 5;
+    cursor -= count;
+    const faceUpCard = deck[cursor];
+    topRanks.push(faceUpCard.rank);
+    topSuits.push(faceUpCard.suit);
+  }
+
+  let immediateMoves = 0;
+  let sameSuitMoves = 0;
+  let lowCardCount = 0;
+  let highCardCount = 0;
+  for (let i = 0; i < 10; i++) {
+    if (topRanks[i] <= 3) lowCardCount++;
+    if (topRanks[i] >= 11) highCardCount++;
+    for (let j = 0; j < 10; j++) {
+      if (i === j) continue;
+      if (topRanks[i] + 1 === topRanks[j]) {
+        immediateMoves++;
+        if (topSuits[i] === topSuits[j]) sameSuitMoves++;
+      }
+    }
+  }
+
+  // Must have at least 2 playable opening moves and avoid extreme clustering
+  if (immediateMoves < 2) return -1000;
+  if (lowCardCount > 5 || highCardCount > 5) return -500;
+
+  // Prefer deals where Aces/Kings aren't all trapped deep in the first 4 face-down rows
+  const stockCards = deck.slice(0, 50);
+  let stockAces = 0;
+  let stockKings = 0;
+  for (const card of stockCards) {
+    if (card.rank === 1) stockAces++;
+    if (card.rank === 13) stockKings++;
+  }
+
+  // Avoid too many Aces or Kings stuck in the stock
+  let score = immediateMoves * 10 + sameSuitMoves * 14;
+  score -= Math.abs(stockAces - 4) * 5;
+  score -= Math.abs(stockKings - 4) * 5;
+  return score;
+}
+
+function buildDeck(suitCount) {
+  const recent = new Set(getRecentDealSigs());
+  let bestDeck = null;
+  let bestScore = -Infinity;
+  let bestSig = '';
+
+  const attempts = suitCount === 1 ? 8 : (suitCount === 2 ? 14 : 24);
+  for (let a = 0; a < attempts; a++) {
+    const candidate = shuffleOnce(suitCount);
+    const sig = candidate.slice(-12).map(c => `${c.rank}${c.suit}`).join(',');
+    if (recent.has(sig)) continue;
+    const sc = scoreOpeningDeck(candidate);
+    if (sc > bestScore) {
+      bestScore = sc;
+      bestDeck = candidate;
+      bestSig = sig;
+    }
+  }
+
+  if (!bestDeck) {
+    bestDeck = shuffleOnce(suitCount);
+    bestSig = bestDeck.slice(-12).map(c => `${c.rank}${c.suit}`).join(',');
+  }
+  recordDealSig(bestSig);
+  return bestDeck;
 }
 
 const STORAGE_KEY = 'spider-solitaire-save-v1';
@@ -232,27 +333,134 @@ function startWinAnimation() {
   tick();
 }
 
+// Generates a fresh, non-repeating Spider Solitaire deal by starting from 8 complete
+// King->Ace same-suit runs and performing random reverse moves + 5 reverse stock deals.
+function generateSolvableLayout(suitCount) {
+  const distribution = SUIT_SETS[suitCount] || SUIT_SETS[1];
+  const runs = distribution.map(sIdx => {
+    const suit = SUITS[sIdx];
+    const run = [];
+    for (let r = 13; r >= 1; r--) {
+      run.push({ rank: r, suit: suit.symbol, color: suit.color, faceUp: false });
+    }
+    return run;
+  });
+
+  // Shuffle run order
+  for (let i = runs.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [runs[i], runs[j]] = [runs[j], runs[i]];
+  }
+
+  const targetSizes = [6, 6, 6, 6, 5, 5, 5, 5, 5, 5];
+  const cols = Array.from({ length: 10 }, () => []);
+
+  // Place the 8 complete runs onto 8 random columns
+  const colOrder = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  for (let i = colOrder.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [colOrder[i], colOrder[j]] = [colOrder[j], colOrder[i]];
+  }
+  runs.forEach((run, i) => {
+    cols[colOrder[i]].push(...run);
+  });
+
+  function reverseMix(steps) {
+    for (let s = 0; s < steps; s++) {
+      const nonEmpty = [];
+      for (let c = 0; c < 10; c++) {
+        if (cols[c].length > 1) nonEmpty.push(c);
+      }
+      if (nonEmpty.length === 0) break;
+      const src = nonEmpty[Math.floor(Math.random() * nonEmpty.length)];
+      const maxK = Math.min(cols[src].length - 1, 4);
+      const k = 1 + Math.floor(Math.random() * maxK);
+      let dst = Math.floor(Math.random() * 9);
+      if (dst >= src) dst++;
+      const moving = cols[src].splice(cols[src].length - k, k);
+      cols[dst].push(...moving);
+    }
+  }
+
+  function ensureMinPerCol(minCount) {
+    for (let guard = 0; guard < 400; guard++) {
+      const shortCols = [];
+      const donorCols = [];
+      for (let c = 0; c < 10; c++) {
+        if (cols[c].length < minCount) shortCols.push(c);
+        else if (cols[c].length > minCount) donorCols.push(c);
+      }
+      if (shortCols.length === 0 || donorCols.length === 0) break;
+      const dst = shortCols[Math.floor(Math.random() * shortCols.length)];
+      const src = donorCols[Math.floor(Math.random() * donorCols.length)];
+      cols[dst].push(cols[src].pop());
+    }
+  }
+
+  // Spread the 8 runs across all 10 columns
+  reverseMix(65);
+
+  // Pull 5 stock deals (10 cards each) from the tops of the 10 columns
+  const stockDeals = [];
+  for (let d = 0; d < 5; d++) {
+    ensureMinPerCol(2);
+    const dealRow = [];
+    for (let c = 0; c < 10; c++) {
+      dealRow.push(cols[c].pop());
+    }
+    stockDeals.push(dealRow);
+    // Mix the remaining tableau between reverse deals
+    reverseMix(18);
+  }
+
+  // Rebalance remaining 54 tableau cards to exact [6,6,6,6,5,5,5,5,5,5]
+  for (let guard = 0; guard < 600; guard++) {
+    const shortCols = [];
+    const tallCols = [];
+    for (let c = 0; c < 10; c++) {
+      if (cols[c].length < targetSizes[c]) shortCols.push(c);
+      else if (cols[c].length > targetSizes[c]) tallCols.push(c);
+    }
+    if (shortCols.length === 0 || tallCols.length === 0) break;
+    const dst = shortCols[Math.floor(Math.random() * shortCols.length)];
+    const src = tallCols[Math.floor(Math.random() * tallCols.length)];
+    cols[dst].push(cols[src].pop());
+  }
+
+  // Set only the top card of each column face-up
+  for (let c = 0; c < 10; c++) {
+    cols[c].forEach((card, idx) => {
+      card.faceUp = (idx === cols[c].length - 1);
+    });
+  }
+
+  // Flatten stock so pop() deals stockDeals[4] first, down to stockDeals[0] last
+  // (reversing the order in which they were removed from the winning state)
+  const flatStock = [];
+  for (let d = 0; d < stockDeals.length; d++) {
+    for (let c = 9; c >= 0; c--) {
+      const card = stockDeals[d][c];
+      card.faceUp = false;
+      flatStock.push(card);
+    }
+  }
+
+  return { cols, flatStock };
+}
+
 function newGame() {
   stopWinAnimation();
   clearHints();
   const suitCount = parseInt(difficultyEl.value, 10);
-  const deck = buildDeck(suitCount);
-  columns = Array.from({ length: 10 }, () => []);
+  const layout = generateSolvableLayout(suitCount);
+  columns = layout.cols;
+  stock = layout.flatStock;
   foundations = [];
   history = [];
   score = 500;
   moves = 0;
   messageEl.classList.add('hidden');
 
-  for (let c = 0; c < 10; c++) {
-    const count = c < 4 ? 6 : 5;
-    for (let i = 0; i < count; i++) {
-      const card = deck.pop();
-      if (i === count - 1) card.faceUp = true;
-      columns[c].push(card);
-    }
-  }
-  stock = deck;
   initialDeal = snapshot();
   render();
 }
