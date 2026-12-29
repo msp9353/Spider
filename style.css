@@ -281,7 +281,7 @@ body {
 }
 
 .card-rank {
-  font-size: clamp(11px, 3vw, 21px);
+  font-size: clamp(14px, 3.8vw, 26px);
   font-weight: 800;
   letter-spacing: -0.06em;
 }
