@@ -72,6 +72,44 @@ function buildDeck(suitCount) {
   return deck;
 }
 
+const STORAGE_KEY = 'spider-solitaire-save-v1';
+
+function saveGameToStorage() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      difficulty: difficultyEl.value,
+      columns,
+      stock,
+      foundations,
+      history,
+      initialDeal,
+      score,
+      moves
+    }));
+  } catch (_) {}
+}
+
+function loadGameFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved.columns) || saved.columns.length !== 10) return false;
+
+    difficultyEl.value = saved.difficulty || '1';
+    columns = saved.columns;
+    stock = saved.stock || [];
+    foundations = saved.foundations || [];
+    history = saved.history || [];
+    initialDeal = saved.initialDeal || null;
+    score = typeof saved.score === 'number' ? saved.score : 500;
+    moves = typeof saved.moves === 'number' ? saved.moves : 0;
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 function snapshot() {
   return JSON.stringify({ columns, stock, foundations, score, moves });
 }
@@ -821,6 +859,8 @@ function render() {
     }
     tableauEl.appendChild(colEl);
   });
+
+  saveGameToStorage();
 }
 
 stockEl.addEventListener('click', dealStock);
@@ -836,4 +876,8 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js');
 }
 
-newGame();
+if (!loadGameFromStorage()) {
+  newGame();
+} else {
+  render();
+}
