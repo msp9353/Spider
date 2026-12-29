@@ -227,10 +227,13 @@ body {
 }
 
 /* Keep dragged/flying card clones crisp with no transition lag */
-.drag-ghost .card,
-.flying-card {
+.drag-ghost .card {
   transition: none !important;
-  transform: none !important;
+}
+
+.flying-card .card-center-suit {
+  opacity: 1 !important;
+  visibility: visible !important;
 }
 
 .card.dragging-source {
@@ -296,6 +299,12 @@ body {
   line-height: 1;
   pointer-events: none;
   z-index: 1;
+}
+
+/* Hide center suit on covered/layered cards so only the clean rank + mini-suit header shows */
+.card:not(.top-card) .card-center-suit {
+  opacity: 0;
+  visibility: hidden;
 }
 
 .drag-layer {

@@ -375,25 +375,62 @@ function getCardElement(colIdx, cardIdx) {
   return colEl.children[cardIdx] || null;
 }
 
-function animateMove(fromRect, toRect, card, onDone) {
-  const el = createCardDOM(card, true);
-  el.classList.add('flying-card');
-  el.style.width = `${fromRect.width}px`;
-  el.style.height = `${fromRect.height}px`;
-  el.style.left = '0px';
-  el.style.top = '0px';
-  el.style.transform = `translate3d(${fromRect.left}px, ${fromRect.top}px, 0)`;
-  document.body.appendChild(el);
+function animateStackMove(fromRects, toRects, cards, onDone) {
+  if (!fromRects.length || !toRects.length) {
+    if (onDone) onDone();
+    return;
+  }
 
-  requestAnimationFrame(() => {
-    el.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
-    el.style.transform = `translate3d(${toRect.left}px, ${toRect.top}px, 0)`;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'flying-card';
+  wrapper.style.left = '0px';
+  wrapper.style.top = '0px';
+  wrapper.style.width = `${fromRects[0].width}px`;
+  wrapper.style.background = 'transparent';
+  wrapper.style.boxShadow = 'none';
+  wrapper.style.overflow = 'visible';
+
+  const baseLeft = fromRects[0].left;
+  const baseTop = fromRects[0].top;
+
+  cards.forEach((card, i) => {
+    const r = fromRects[i] || fromRects[fromRects.length - 1];
+    const el = createCardDOM(card, true);
+    if (i === cards.length - 1) el.classList.add('top-card');
+    el.style.position = 'absolute';
+    el.style.left = `${r.left - baseLeft}px`;
+    el.style.top = `${r.top - baseTop}px`;
+    el.style.width = `${r.width}px`;
+    el.style.height = `${r.height}px`;
+    el.style.boxShadow = '0 8px 18px rgba(0, 0, 0, 0.32)';
+    wrapper.appendChild(el);
   });
 
-  setTimeout(() => {
-    el.remove();
+  document.body.appendChild(wrapper);
+
+  const dx = toRects[0].left - baseLeft;
+  const dy = toRects[0].top - baseTop;
+
+  const anim = wrapper.animate(
+    [
+      { transform: `translate3d(${baseLeft}px, ${baseTop}px, 0)` },
+      { transform: `translate3d(${baseLeft + dx}px, ${baseTop + dy}px, 0)` }
+    ],
+    {
+      duration: 210,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      fill: 'forwards'
+    }
+  );
+
+  anim.onfinish = () => {
+    wrapper.remove();
     if (onDone) onDone();
-  }, 255);
+  };
+  anim.oncancel = () => {
+    wrapper.remove();
+    if (onDone) onDone();
+  };
 }
 
 function checkCompleteRun(colIdx) {
@@ -422,40 +459,42 @@ function checkCompleteRun(colIdx) {
 
 function performMove(fromCol, fromIdx, toCol, animate = false) {
   clearHints();
-  const srcCardEl = getCardElement(fromCol, fromIdx);
-  const targetColEl = tableauEl.children[toCol];
-  const movingCard = columns[fromCol][fromIdx];
-  const fromRect = srcCardEl ? srcCardEl.getBoundingClientRect() : null;
-
-  let toRect = null;
-  if (targetColEl) {
-    if (targetColEl.children.length === 0) {
-      toRect = targetColEl.getBoundingClientRect();
-    } else {
-      const last = targetColEl.lastElementChild.getBoundingClientRect();
-      toRect = { left: last.left, top: last.top + 18, width: last.width, height: last.height };
-    }
+  const srcColEl = tableauEl.children[fromCol];
+  const movingCards = columns[fromCol].slice(fromIdx);
+  const fromRects = [];
+  for (let i = fromIdx; i < columns[fromCol].length; i++) {
+    const el = srcColEl && srcColEl.children[i];
+    if (el) fromRects.push(el.getBoundingClientRect());
   }
 
   saveState();
   const moved = columns[fromCol].splice(fromIdx);
+  const startInsertIdx = columns[toCol].length;
   columns[toCol].push(...moved);
   if (columns[fromCol].length > 0) {
     columns[fromCol][columns[fromCol].length - 1].faceUp = true;
   }
   moves++;
   score = Math.max(0, score - 1);
-  checkCompleteRun(toCol);
+  const completed = checkCompleteRun(toCol);
 
-  if (animate && fromRect && toRect) {
-    render();
-    const newEl = getCardElement(toCol, columns[toCol].length - moved.length);
-    if (newEl) newEl.style.opacity = '0';
-    animateMove(fromRect, toRect, movingCard, () => {
-      if (newEl) newEl.style.opacity = '1';
+  render();
+
+  if (animate && !completed && fromRects.length === movingCards.length) {
+    const destColEl = tableauEl.children[toCol];
+    const toRects = [];
+    const destEls = [];
+    for (let i = 0; i < moved.length; i++) {
+      const el = destColEl && destColEl.children[startInsertIdx + i];
+      if (el) {
+        destEls.push(el);
+        toRects.push(el.getBoundingClientRect());
+        el.style.visibility = 'hidden';
+      }
+    }
+    animateStackMove(fromRects, toRects, movingCards, () => {
+      destEls.forEach(el => { el.style.visibility = ''; });
     });
-  } else {
-    render();
   }
 }
 
@@ -546,6 +585,7 @@ function startPointerDrag(e, colIdx, cardIdx) {
   const stepY = Math.max(18, Math.min(28, rect.height * 0.28));
   stackCards.forEach((item, i) => {
     const clone = createCardDOM(item.card, true);
+    if (i === stackCards.length - 1) clone.classList.add('top-card');
     clone.style.position = 'absolute';
     clone.style.top = `${i * stepY}px`;
     clone.style.left = '0';
@@ -699,6 +739,9 @@ function render() {
       col.forEach((card, cardIdx) => {
         const movable = isMovableRun(cIdx, cardIdx);
         const cardEl = createCardDOM(card, movable);
+        if (cardIdx === col.length - 1) {
+          cardEl.classList.add('top-card');
+        }
         if (cardIdx > 0) {
           cardEl.style.marginTop = col[cardIdx - 1].faceUp ? overlapUp : overlapDown;
         }
