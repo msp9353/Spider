@@ -498,22 +498,90 @@ function performMove(fromCol, fromIdx, toCol, animate = false) {
   }
 }
 
+let isDealing = false;
+
 function dealStock() {
+  if (isDealing) return;
   clearHints();
   if (stock.length < 10) return;
   if (columns.some(col => col.length === 0)) {
     showToast('Fill all empty columns before dealing');
     return;
   }
+
+  // Capture stock pile origin rect before dealing
+  const stockPile = stockEl.lastElementChild || stockEl;
+  const originRect = stockPile.getBoundingClientRect();
+
   saveState();
+  isDealing = true;
+  const dealtCards = [];
   for (let c = 0; c < 10; c++) {
     const card = stock.pop();
     card.faceUp = true;
     columns[c].push(card);
-    checkCompleteRun(c);
+    dealtCards.push({ col: c, card, idx: columns[c].length - 1 });
   }
   moves++;
   render();
+
+  let remaining = 0;
+  dealtCards.forEach(({ col, card, idx }, i) => {
+    const colEl = tableauEl.children[col];
+    const destEl = colEl && colEl.children[idx];
+    if (!destEl) return;
+    const destRect = destEl.getBoundingClientRect();
+    destEl.style.visibility = 'hidden';
+
+    const flyer = createCardDOM(card, true);
+    flyer.classList.add('flying-card', 'top-card');
+    flyer.style.left = '0px';
+    flyer.style.top = '0px';
+    flyer.style.width = `${destRect.width}px`;
+    flyer.style.height = `${destRect.height}px`;
+    flyer.style.boxShadow = '0 8px 18px rgba(0, 0, 0, 0.35)';
+    document.body.appendChild(flyer);
+
+    remaining++;
+    const anim = flyer.animate(
+      [
+        {
+          transform: `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(0.88) rotate(-4deg)`,
+          opacity: 0.9
+        },
+        {
+          transform: `translate3d(${destRect.left}px, ${destRect.top}px, 0) scale(1) rotate(0deg)`,
+          opacity: 1
+        }
+      ],
+      {
+        duration: 240,
+        delay: i * 42,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'both'
+      }
+    );
+
+    const finishOne = () => {
+      flyer.remove();
+      destEl.style.visibility = '';
+      remaining--;
+      if (remaining === 0) {
+        let anyCompleted = false;
+        for (let c = 0; c < 10; c++) {
+          if (checkCompleteRun(c)) anyCompleted = true;
+        }
+        if (anyCompleted) render();
+        isDealing = false;
+      }
+    };
+    anim.onfinish = finishOne;
+    anim.oncancel = finishOne;
+  });
+
+  if (remaining === 0) {
+    isDealing = false;
+  }
 }
 
 function undo() {

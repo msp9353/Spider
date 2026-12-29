@@ -14,7 +14,15 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
+  <main class="board">
+    <div class="top-row">
+      <div id="foundations" class="foundations"></div>
+      <div id="stock" class="stock" title="Deal 10 cards"></div>
+    </div>
+    <div id="tableau" class="tableau"></div>
+  </main>
+
+  <footer class="bottombar">
     <div class="stats">
       <span id="score">Score: 500</span>
       <span id="moves">Moves: 0</span>
@@ -31,15 +39,7 @@
       <button id="replay-btn" title="Replay this exact deal">Replay</button>
       <button id="new-game-btn" title="Start a new random game">New</button>
     </div>
-  </header>
-
-  <main class="board">
-    <div class="top-row">
-      <div id="foundations" class="foundations"></div>
-      <div id="stock" class="stock" title="Deal 10 cards"></div>
-    </div>
-    <div id="tableau" class="tableau"></div>
-  </main>
+  </footer>
 
   <div id="drag-layer" class="drag-layer"></div>
   <canvas id="win-canvas" class="win-canvas hidden"></canvas>
